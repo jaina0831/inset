@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>蟲蟲旅行日記</title>
+<meta name="claude:search" content="A game simulation for the 蟲蟲王國守護者 board game app: a student or a whole class adopts one of eight full-body insect characters that float in front of a stump house, earns food by answering insect quiz questions, packs the food the insect really eats, and sends it on a trip like the travel frog game. The insect comes back from real habitats with accessories, souvenirs, knowledge cards and an AI-written postcard. Wood table, parchment and burgundy card look with a wardrobe, collection book, class leaderboard and a gear button that opens the game explanation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--paper:#F6EFE2;--kraft:#EBDDBE;--ink:#2E241C;--brown:#8B4A2B;--wine:#8E2A35;--wine2:#5E141F;--gold:#D9B15F;--leaf:#5f9a52;--line:#cdb78f}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:#4a2c17 url(img/wood.webp) center/cover fixed;color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.hand{font-family:"LXGW WenKai TC","Noto Sans TC",serif}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:8px 16px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input,select{font:inherit;font-size:16px;min-height:44px;border:2px solid var(--line);border-radius:10px;padding:6px 10px;background:#fffaf0;color:var(--ink)}
+.wrap{max-width:1240px;margin:0 auto;padding:14px max(16px,3vw) 40px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-bottom:14px}
+header img{height:46px;width:auto}
+header h1{margin:0;font-size:clamp(26px,3.4vw,38px);line-height:1.05;color:#fff6e3;text-shadow:0 2px 0 #3a2010}
+header .sp{flex:1}
+.seg{display:flex;background:#2c190d;border-radius:14px;padding:4px;gap:4px}
+.seg button{background:transparent;color:#f1dfbd;min-height:40px;padding:6px 14px}
+.seg button[aria-pressed=true]{background:var(--gold);color:var(--wine2);font-weight:700}
+.main{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--paper);border-radius:18px;box-shadow:0 10px 30px #0006}
+.stagebox{background:var(--wine);padding:8px;border-radius:22px;box-shadow:0 12px 34px #0007}
+.stage{position:relative;aspect-ratio:8/5;border-radius:16px;overflow:hidden;border:2px solid var(--gold)}
+.stage>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pet{position:absolute;left:57%;top:27%;width:31%;aspect-ratio:1}
+.pet .sh{position:absolute;left:22%;right:22%;bottom:-2%;height:9%;border-radius:50%;background:#2f4a1f;opacity:.28;animation:sh 3s ease-in-out infinite}
+.pet .body{position:absolute;inset:0;transform-origin:50% 100%;animation:float 3s ease-in-out infinite}
+.pet img{width:100%;height:100%;display:block}
+.pet svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-7%) rotate(2deg)}}
+@keyframes sh{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.8);opacity:.18}}
+@media(prefers-reduced-motion:reduce){.pet .body,.pet .sh{animation:none!important}}
+.bubble{position:absolute;left:3%;top:4%;max-width:48%;background:#fffdf6;border:2px solid var(--brown);border-radius:14px;padding:6px 10px;font-size:clamp(13px,1.5vw,15px);line-height:1.4;box-shadow:0 3px 0 #0002}
+.bubble:empty{display:none}
+.bubble::after{content:'';position:absolute;right:-12px;bottom:10px;border:6px solid transparent;border-left:8px solid var(--brown)}
+.mail{position:absolute;left:44.5%;top:52%;width:9%;height:22%;background:transparent;min-height:0;padding:0}
+.mail .tip{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--wine);color:#fff;font-size:13px;border-radius:8px;padding:2px 8px}
+.overlay{position:absolute;inset:4%;background:#f6efe2f2;border-radius:14px;border:2px solid var(--line);padding:clamp(10px,2vw,20px);display:flex;flex-direction:column;gap:8px}
+.overlay{overflow:auto}
+@media(max-width:600px){#adopthint{display:none}.pick{gap:5px}.pick img{width:44px!important}.pick span{font-size:13px}.pick button{padding:2px!important;gap:0!important;min-height:0!important}.overlay h2{font-size:18px!important}.overlay{padding:8px}}
+.overlay h2{margin:0;font-size:clamp(20px,2.6vw,30px);line-height:1.1;color:var(--wine2)}
+.pick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;flex:1;align-content:center}
+.pick button{background:#fffaf0;border:2px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px}
+.pick button:hover{border-color:var(--wine)}
+.pick img{width:min(76px,100%);aspect-ratio:1}
+.pick span{font-weight:700;font-size:15px}
+.trip svg{width:100%;flex:1;min-height:0}
+.trip .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar{flex:1;min-width:120px;height:14px;background:#e3d3b2;border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),#e9893d);width:0}
+.ask{display:flex;gap:8px;padding:10px 4px 2px;flex-wrap:wrap}
+.ask input{flex:1;min-width:160px}
+.btn{background:var(--wine);color:#fff7e6;font-weight:700;box-shadow:0 3px 0 var(--wine2)}
+.btn:hover{background:#a5323f}
+.btn:disabled{background:#b9a58a;box-shadow:none;cursor:not-allowed}
+.btn2{background:var(--kraft);color:var(--wine2);font-weight:700;border:2px solid var(--line)}
+.btn2:hover{border-color:var(--wine)}
+.tabs{display:flex;gap:6px;padding:10px 10px 0;overflow-x:auto}
+.tabs button{background:var(--kraft);color:var(--brown);border-radius:12px 12px 0 0;font-weight:700;flex:none}
+.tabs button[aria-selected=true]{background:var(--paper);color:var(--wine2);box-shadow:0 -3px 0 var(--wine) inset}
+.panelwrap{background:#d9c49d;border-radius:18px;box-shadow:0 10px 30px #0006;overflow:hidden}
+.panel{background:var(--paper);padding:16px;min-height:420px}
+.panel h3{margin:0 0 8px;font-size:21px;color:var(--wine2)}
+.panel section+section{margin-top:18px;padding-top:14px;border-top:2px dashed var(--line)}
+.muted{color:#6d5a47;font-size:14px}
+.foods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.food{display:flex;align-items:center;gap:8px;background:#fffaf0;border:2px solid var(--line);border-radius:12px;padding:6px 8px;color:var(--ink);text-align:start}
+.food[aria-pressed=true]{border-color:var(--wine);background:#fbe9e3}
+.food:disabled{opacity:.45}
+.tok{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-family:"LXGW WenKai TC",serif;box-shadow:inset 0 -3px 0 #0003}
+.food b{display:block;font-size:15px;line-height:1.2}
+.food small{font-size:13px;color:#6d5a47}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.go{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.go .btn{flex:1;font-size:18px}
+.quiz .q{font-family:"LXGW WenKai TC",serif;font-size:19px;line-height:1.35;margin:4px 0 10px}
+.opts{display:grid;gap:8px}
+.opts button{background:#fffaf0;border:2px solid var(--line);text-align:start;color:var(--ink)}
+.opts button.ok{border-color:#3f8a3a;background:#e4f3dc}
+.opts button.no{border-color:#b33;background:#fbe3e3}
+.say{margin-top:8px;font-size:15px;min-height:1.5em}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.slot{background:#fffaf0;border:2px solid var(--line);border-radius:12px;padding:6px;text-align:center;font-size:13px;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:2px}
+.slot svg{width:52px;height:52px}
+.slot.lock{opacity:.4;filter:grayscale(1)}
+.slot[aria-pressed=true]{border-color:var(--wine);background:#fbe9e3}
+.slot b{font-size:14px}
+.posts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.mini{background:#fffaf0;border:2px solid var(--line);border-radius:10px;padding:6px;display:flex;gap:8px;align-items:center;text-align:start;color:var(--ink)}
+.mini img{width:48px;height:auto;flex:none}
+.mini b{display:block;font-size:14px}
+.facts{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.facts li{background:#fffaf0;border-left:5px solid var(--gold);border-radius:6px;padding:6px 10px;font-size:15px}
+.facts li b{color:var(--wine)}
+.lb{display:grid;gap:10px}
+.lbr{display:grid;grid-template-columns:44px minmax(0,1fr) 54px;gap:10px;align-items:center}
+.lbr img{width:44px;height:44px}
+.lbr .bar{height:22px}
+.lbr .bar i{background:var(--wine)}
+.lbr.me .bar i{background:linear-gradient(90deg,var(--gold),#e9893d)}
+.lbr .nm{font-weight:700;font-size:15px}
+.lbr .pt{font-weight:700;text-align:end;font-variant-numeric:tabular-nums}
+.goal{display:flex;gap:6px;flex-wrap:wrap}
+.goal span{padding:4px 10px;border-radius:20px;font-size:14px;background:#e9dcc0;color:#7b6a55}
+.goal span.on{background:var(--leaf);color:#fff}
+.slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.slots div{background:var(--kraft);border-radius:10px;padding:6px;text-align:center;font-size:13px}
+.slots div b{display:block;font-size:14px;color:var(--wine2)}
+.modal{position:fixed;inset:0;background:#1d110acc;display:grid;place-items:center;padding:16px;z-index:9}
+.modal[hidden]{display:none}
+.mbox{background:var(--paper);border-radius:18px;max-width:640px;width:100%;max-height:92vh;overflow:auto;padding:18px;box-shadow:0 20px 50px #000a}
+.mbox h2{margin:0 0 10px;font-size:28px;line-height:1.1;color:var(--wine2)}
+.pc{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:14px;background:#fffdf7;border:2px solid var(--line);border-radius:14px;padding:14px;position:relative}
+@media(max-width:520px){.pc{grid-template-columns:minmax(0,1fr)}.pc .ph{max-width:150px}}
+.pc .ph{border-radius:8px;padding:8px;text-align:center}
+.pc .ph img{width:100%;height:auto;transform:rotate(-3deg)}
+.pc .ph span{display:block;font-weight:700;margin-top:4px;font-size:14px}
+.pc .tx{font-family:"LXGW WenKai TC",serif;font-size:17px;line-height:1.7;white-space:pre-wrap;background:repeating-linear-gradient(transparent 0 28px,#e8dcc4 28px 29px)}
+.pc .stamp{position:absolute;right:12px;top:-12px;width:64px;height:64px;border-radius:50%;border:3px dashed var(--wine);color:var(--wine);display:grid;place-items:center;font-size:13px;font-weight:700;background:#fffdf7;transform:rotate(10deg);text-align:center;line-height:1.1}
+.gets{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.gets .slot{width:96px}
+.mact{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:10px}
+.quizcard{margin-top:10px;padding:16px}.quizcard h3{margin:0 0 4px;font-size:21px;color:var(--wine2)}
+.seg{order:2}.gear{order:3}
+@media(max-width:600px){.seg{order:4}}
+.gear{width:48px;height:48px;padding:10px;border-radius:50%;background:var(--gold);color:var(--wine2);box-shadow:0 3px 0 #8a6a2a;flex:none}
+.gear svg{width:100%;height:100%;display:block}
+.gear:hover{background:#e7c372}
+.mbox.band{margin:0;max-width:760px}
+.mbox.band .steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mbox.band .ais{grid-template-columns:minmax(0,1fr)}
+.gh{margin:16px 0 4px;font-size:21px;color:var(--wine2)}
+.gp{margin:0 0 6px;font-size:16px}
+.effs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.effs div{background:#fffaf0;border-left:5px solid var(--gold);border-radius:8px;padding:8px 10px;font-size:15px}
+.effs b{display:block;color:var(--wine);font-size:16px}
+@media(max-width:600px){.effs{grid-template-columns:minmax(0,1fr)}}
+.ihead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.ihtag{background:var(--wine);color:#fff3de;border-radius:8px;padding:2px 10px;font-size:14px;font-weight:700}
+.xbtn{background:var(--kraft);color:var(--wine2);font-size:26px;line-height:1;width:44px;padding:0;border-radius:50%}
+.reset{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px;padding-top:12px;border-top:2px dashed var(--line)}
+@media(max-width:600px){header h1{font-size:24px}header img{height:36px}}
+.band{margin-top:22px;background:var(--paper);border-radius:18px;padding:clamp(16px,3vw,28px);box-shadow:0 10px 30px #0006}
+.band h2{margin:0 0 6px;font-size:clamp(24px,3vw,34px);line-height:1.1;color:var(--wine2)}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 18px}
+@media(max-width:760px){.steps,.ais{grid-template-columns:minmax(0,1fr)!important}}
+.steps div{background:var(--kraft);border-radius:12px;padding:12px;position:relative}
+.steps b{display:block;font-family:"LXGW WenKai TC",serif;font-size:22px;color:var(--wine)}
+.ais{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ais div{background:var(--wine);color:#fff3de;border-radius:12px;padding:14px;border:2px solid var(--gold)}
+.ais b{display:block;font-family:"LXGW WenKai TC",serif;font-size:20px;color:var(--gold);margin-bottom:4px}
+.note{font-size:13px;color:#6d5a47;margin-top:12px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--wine2);color:#fff;padding:10px 18px;border-radius:12px;z-index:10;box-shadow:0 6px 20px #0008;max-width:90vw}
+.toast:empty{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <img src="img/logo.webp" alt="蟲蟲王國守護者">
+  <h1>蟲蟲旅行日記</h1>
+  <span class="sp"></span>
+  <div class="seg" role="group" aria-label="飼養方式">
+    <button id="m-me" aria-pressed="true">每人養一隻</button>
+    <button id="m-class" aria-pressed="false">全班養一隻</button>
+  </div>
+  <button class="gear" id="gear" aria-label="遊戲說明與設定" title="遊戲說明與設定"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm8.4 4.6-.1-1.1 2-1.6-2-3.4-2.4.9a8 8 0 0 0-1.9-1.1L15.6 3h-3.9l-.4 2.6c-.7.3-1.3.6-1.9 1.1l-2.4-.9-2 3.4 2 1.6a8 8 0 0 0 0 2.2l-2 1.6 2 3.4 2.4-.9c.6.5 1.2.8 1.9 1.1l.4 2.6h3.9l.4-2.6c.7-.3 1.3-.6 1.9-1.1l2.4.9 2-3.4-2-1.6.1-1.1Z" fill="currentColor"/></svg></button>
+</header>
+
+<div class="main">
+  <div>
+    <div class="stagebox">
+      <div class="stage" id="stage">
+        <svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe3ee"/><stop offset="1" stop-color="#f7ecd0"/></linearGradient>
+            <linearGradient id="trunk" x1="0" x2="1"><stop offset="0" stop-color="#a86b3a"/><stop offset="1" stop-color="#8a5229"/></linearGradient>
+          </defs>
+          <rect width="800" height="500" fill="url(#sky)"/>
+          <circle cx="690" cy="86" r="42" fill="#fff4c8"/>
+          <circle cx="690" cy="86" r="64" fill="#fff4c8" opacity=".35"/>
+          <path d="M0 260 C120 200 220 230 330 210 S560 180 800 230 V500 H0Z" fill="#c4dcb0"/>
+          <path d="M0 300 C140 260 260 290 400 268 S650 250 800 285 V500 H0Z" fill="#a5c98d"/>
+          <g fill="#5f9a52">
+            <rect x="606" y="150" width="16" height="150" fill="#7a4a26"/>
+            <circle cx="614" cy="150" r="58"/><circle cx="570" cy="180" r="40"/><circle cx="660" cy="178" r="42"/>
+            <path d="M560 200 a42 30 0 0 0 108 0" fill="#4e8444"/>
+            <rect x="60" y="170" width="12" height="120" fill="#7a4a26"/>
+            <circle cx="66" cy="168" r="44"/><circle cx="36" cy="196" r="30"/><circle cx="96" cy="194" r="32"/>
+          </g>
+          <path d="M0 340 C160 316 300 336 420 326 S660 312 800 330 V500 H0Z" fill="#7cb15a"/>
+          <path d="M0 430 C200 410 420 432 800 414 V500 H0Z" fill="#679d48"/>
+          <g fill="#d8c8a6"><ellipse cx="350" cy="420" rx="26" ry="9"/><ellipse cx="420" cy="398" rx="22" ry="8"/><ellipse cx="480" cy="378" rx="20" ry="7"/></g>
+          <!-- stump house -->
+          <ellipse cx="250" cy="388" rx="120" ry="18" fill="#00000026"/>
+          <path d="M150 190 V372 Q250 400 350 372 V190Z" fill="url(#trunk)"/>
+          <path d="M300 196 V376 Q330 370 350 372 V190Z" fill="#00000022"/>
+          <ellipse cx="250" cy="190" rx="100" ry="26" fill="#d39a5e"/>
+          <ellipse cx="250" cy="190" rx="70" ry="17" fill="none" stroke="#b97d44" stroke-width="3"/>
+          <ellipse cx="250" cy="190" rx="38" ry="9" fill="none" stroke="#b97d44" stroke-width="3"/>
+          <path d="M150 192 q20 30 40 4 q22 26 44 2 q30 30 56 0 q20 22 60 -4" fill="none" stroke="#6aa04a" stroke-width="10" stroke-linecap="round"/>
+          <path d="M215 378 V300 a35 35 0 0 1 70 0 V384" fill="#4d2e17"/>
+          <path d="M222 380 V302 a28 28 0 0 1 56 0 V384" fill="#5d3920"/>
+          <circle cx="268" cy="340" r="5" fill="#d9b15f"/>
+          <circle cx="190" cy="250" r="20" fill="#5d3920"/><circle cx="190" cy="250" r="15" fill="#ffd57a"/>
+          <path d="M175 250 H205 M190 235 V265" stroke="#5d3920" stroke-width="3"/>
+          <rect x="300" y="232" width="74" height="34" rx="6" fill="#ebddbe" stroke="#8b4a2b" stroke-width="3" transform="rotate(-6 337 249)"/>
+          <text x="337" y="256" text-anchor="middle" font-size="17" font-weight="700" fill="#5e141f" transform="rotate(-6 337 249)" font-family="LXGW WenKai TC, serif">小蟲之家</text>
+          <!-- mailbox -->
+          <rect x="384" y="330" width="10" height="70" fill="#7a4a26"/>
+          <rect x="360" y="296" width="58" height="40" rx="12" fill="#8e2a35" stroke="#d9b15f" stroke-width="3"/>
+          <rect x="370" y="310" width="30" height="6" rx="3" fill="#5e141f"/>
+          <g id="flag" style="transform-origin:420px 330px;transition:transform .4s"><rect x="418" y="300" width="5" height="34" fill="#5e141f"/><rect x="420" y="300" width="20" height="14" fill="#d9b15f"/></g>
+          <!-- grass and flowers -->
+          <g stroke="#4f8a3a" stroke-width="4" stroke-linecap="round" fill="none">
+            <path d="M40 470 q6 -26 0 -40 M52 470 q-2 -20 10 -34 M520 470 q4 -22 -6 -36 M532 470 q2 -20 12 -30 M720 470 q-4 -26 4 -40 M734 470 q4 -18 14 -28"/>
+          </g>
+          <g><circle cx="120" cy="436" r="7" fill="#f4b8c8"/><circle cx="120" cy="436" r="3" fill="#f2b53a"/><circle cx="640" cy="430" r="7" fill="#fff"/><circle cx="640" cy="430" r="3" fill="#f2b53a"/><circle cx="560" cy="452" r="6" fill="#f4b8c8"/><circle cx="560" cy="452" r="2.5" fill="#f2b53a"/></g>
+          <g id="gifts"></g>
+        </svg>
+        <button class="mail" id="mail" aria-label="信箱：打開最新的明信片"></button>
+        <div class="pet" id="pet" hidden><div class="sh"></div><div class="body"><img id="petimg" alt=""><svg id="wear" viewBox="0 0 100 100"></svg></div></div>
+        <div class="bubble hand" id="bubble"></div>
+        <div class="overlay" id="adopt" hidden>
+          <h2>選一隻小蟲帶回家</h2>
+          <div class="muted" id="adopthint">認養後，答題賺便當，再讓牠自己出門旅行。</div>
+          <div class="pick" id="pick"></div>
+        </div>
+        <div class="overlay trip" id="trip" hidden>
+          <h2 id="triph">旅行中</h2>
+          <svg id="map" viewBox="0 0 400 250"></svg>
+          <div class="row"><div class="bar"><i id="tripbar"></i></div><span id="triptime" class="muted"></span><button class="btn2" id="ff">快轉回家</button></div>
+          <div class="muted" id="tripact"></div>
+        </div>
+      </div>
+    </div>
+    <div class="ask">
+      <input id="askq" placeholder="問問小蟲一個問題，例如：你吃什麼？" aria-label="問小蟲的問題">
+      <button class="btn" id="askbtn">問牠</button>
+      <button class="btn2" id="rename">取名字</button>
+    </div>
+    <div class="card quizcard"><section class="quiz"><h3>答題賺便當</h3><div id="quiz"></div></section></div>
+  </div>
+
+  <div class="panelwrap">
+    <div class="tabs" role="tablist">
+      <button role="tab" id="t-prep" aria-selected="true">準備出門</button>
+      <button role="tab" id="t-book" aria-selected="false">收藏冊</button>
+      <button role="tab" id="t-wear" aria-selected="false">衣櫥</button>
+      <button role="tab" id="t-rank" aria-selected="false">排行榜</button>
+    </div>
+    <div class="panel" id="panel"></div>
+  </div>
+</div>
+
+
+</div>
+
+<div class="modal" id="info" hidden><div class="mbox band" role="dialog" aria-modal="true" aria-labelledby="infoh">
+  <div class="ihead"><span class="ihtag">蟲蟲旅行日記</span><button class="xbtn" id="infox" aria-label="關閉">×</button></div>
+
+  <h2 id="infoh">遊戲說明</h2>
+  <div class="muted">像「旅行青蛙」一樣養一隻小蟲：答題、玩桌遊幫牠準備便當，讓牠出門旅行。</div>
+  <div class="steps">
+    <div><b>學</b>答小知識題、玩完一局桌遊 → 換便當</div>
+    <div><b>準備</b>選小蟲真的會吃的食物（選錯不會出門）</div>
+    <div><b>出發</b>小蟲自己決定去哪個棲地</div>
+    <div><b>回家</b>帶回配件、知識卡和明信片</div>
+  </div>
+  <h3 class="gh">遊戲目的</h3>
+  <p class="gp">・課後也能繼續接觸昆蟲知識<br>・用養寵物的方式提高參與度<br>・搭配小隊／班級競賽</p>
+  <h3 class="gh">預期效果</h3>
+  <div class="effs">
+    <div><b>延長學習時間</b>小蟲出門要等，下課也會回來看</div>
+    <div><b>活用知識</b>要知道昆蟲吃什麼，才能讓牠出發</div>
+    <div><b>認識棲地</b>每張明信片對應一個真實棲地</div>
+    <div><b>小組合作</b>組員一起收集 7 個棲地</div>
+    <div><b>提高興趣</b>AI 明信片、可以問小蟲問題</div>
+    <div><b>老師端（未來）</b>統計全班常答錯的題目</div>
+  </div>
+  <div class="ais">
+    <div><b>AI 明信片</b>用小蟲的口吻寫，內容包含一則昆蟲知識（按「AI 重寫」）</div>
+    <div><b>問問小蟲</b>可以直接問問題，不確定時會請大家查小百科</div>
+  </div>
+  <div class="note">測試版：旅行時間 30 秒，排行榜其他隊伍為假資料。</div>
+  <div class="reset"><button class="btn2" id="reset">重新開始遊戲</button><span class="muted" id="resetsay">會清除這台裝置上的小蟲、收藏和分數。</span></div>
+</div></div>
+<div class="modal" id="modal" hidden><div class="mbox" id="mbox" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return (d.getMonth()+1)+'/'+d.getDate()};
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+
+const INS={
+  stinkbug:{n:'椿象',eats:['嫩葉'],why:'椿象用口器刺進嫩莖嫩葉，吸植物的汁液。',dest:['garden','forest'],act:'停在嫩莖上，用口器吸汁液',
+    facts:['口器可以刺破植物，吸取汁液。','若蟲是灰白色或綠色，成蟲是綠色或棕色。','有助於控制植物的生長，保持生態平衡。','會在葉子上產卵，通常在春天。','受到威脅時會放出難聞的氣味保護自己。']},
+  bee:{n:'蜜蜂',eats:['花蜜'],why:'蜜蜂吃花蜜和花粉。',dest:['flower','garden'],act:'在花朵間採花蜜',
+    facts:['蜜蜂會跳「搖擺舞」，告訴同伴花在哪個方向、有多遠。','蜜蜂採蜜時身上沾滿花粉，幫植物傳粉、結果。','蜂巢的巢房是六角形的，用蜂蠟蓋成。']},
+  dragonfly:{n:'蜻蜓',eats:['小蟲'],why:'蜻蜓是肉食性，會在空中抓蚊子等小蟲。',dest:['pond','grass'],act:'在水面上巡邏，抓小蚊子',
+    facts:['蜻蜓的幼蟲叫「水蠆」，住在水裡。','蜻蜓的大眼睛是複眼，由上萬個小眼組成。','蜻蜓可以在空中停住、急轉彎，抓飛行中的小蟲。']},
+  firefly:{n:'螢火蟲',eats:['露水'],why:'很多螢火蟲長大後幾乎不吃東西，只喝露水。',dest:['stream','forest'],act:'在溪邊草叢裡一閃一閃',
+    facts:['螢火蟲用閃光和同伴溝通、找伴侶。','陸生螢火蟲的幼蟲會吃蝸牛。','螢火蟲需要乾淨的水和沒有光害的環境。']},
+  mantis:{n:'螳螂',eats:['小蟲'],why:'螳螂是肉食性，用鐮刀般的前腳抓小蟲。',dest:['grass','garden','flower'],act:'躲在葉子間一動也不動，等獵物靠近',
+    facts:['螳螂的前腳像鐮刀，可以牢牢抓住獵物。','螳螂的頭可以轉動，看向不同方向。','螳螂把卵產在泡沫做成的卵鞘（螵蛸）裡。']},
+  ant:{n:'螞蟻',eats:['花蜜','小蟲','果實'],why:'螞蟻是雜食性，甜的、肉的都吃。',dest:['soil','garden','flower'],act:'沿著氣味路線，和同伴一起搬食物',
+    facts:['螞蟻用氣味（費洛蒙）留下路線，讓同伴跟上。','一窩螞蟻裡有蟻后和很多工蟻，分工合作。','螞蟻能搬動比自己重很多倍的東西。']},
+  hercules:{n:'獨角仙',eats:['樹液','果實'],why:'獨角仙長大後吸樹液、吃熟透的果實。',dest:['forest','stream'],act:'晚上爬上樹幹吸樹液',
+    facts:['只有雄獨角仙有長長的角，用來爭奪地盤。','獨角仙的幼蟲住在腐植土裡，吃腐爛的木頭和落葉。','獨角仙多半在晚上活動。']},
+  locust:{n:'蝗蟲',eats:['嫩葉'],why:'蝗蟲吃草和植物的葉子。',dest:['grass','garden'],act:'在草叢裡跳來跳去，啃嫩草',
+    facts:['蝗蟲靠強壯的後腳跳得又高又遠。','很多蝗蟲用後腳摩擦翅膀發出聲音。','蝗蟲的聽覺器官長在腹部兩側。']}
+};
+const ORDER=['stinkbug','bee','dragonfly','firefly','mantis','ant','hercules','locust'];
+const FOODS={'花蜜':['#e9a92c','蜜'],'樹液':['#9a5a28','液'],'嫩葉':['#5f9f43','葉'],'小蟲':['#56677a','蟲'],'露水':['#4fb1d4','露'],'果實':['#c84a36','果']};
+const DEST={
+  flower:{n:'花田',c:'#f4b8c8',x:80,y:66,items:['crown','seed','badge']},
+  pond:{n:'池塘',c:'#7cc5e3',x:178,y:44,items:['leafhat','dew','pebble']},
+  stream:{n:'夜晚溪邊',c:'#3d4f8a',x:322,y:58,items:['lantern','shell','pebble']},
+  grass:{n:'草原',c:'#9fcf6a',x:62,y:160,items:['scarf','seed','lens']},
+  garden:{n:'菜園',c:'#6fae4a',x:250,y:118,items:['umbrella','seed','lens']},
+  forest:{n:'樹林',c:'#3f7d3c',x:334,y:150,items:['acorn','pinecone','map']},
+  soil:{n:'地底隧道',c:'#8b5a2b',x:330,y:220,items:['pebble','map','badge']}
+};
+const HOME={x:196,y:218};
+const ITEMS={
+  crown:{n:'小花冠',k:'head',d:'花田裡落下的小花編成的。',svg:'<path d="M8 40 Q30 22 52 40" fill="none" stroke="#5f9a52" stroke-width="4"/><g fill="#f4b8c8"><circle cx="10" cy="38" r="6"/><circle cx="21" cy="30" r="6"/><circle cx="39" cy="30" r="6"/><circle cx="50" cy="38" r="6"/></g><circle cx="30" cy="27" r="7" fill="#fff"/><g fill="#f2b53a"><circle cx="10" cy="38" r="2.5"/><circle cx="21" cy="30" r="2.5"/><circle cx="30" cy="27" r="3"/><circle cx="39" cy="30" r="2.5"/><circle cx="50" cy="38" r="2.5"/></g>'},
+  acorn:{n:'橡實帽',k:'head',d:'樹林地上撿到的殼斗。',svg:'<path d="M8 40 Q8 14 30 12 Q52 14 52 40Z" fill="#8a5a2b"/><path d="M14 22 L46 38 M10 32 L36 16 M24 40 L50 26 M30 13 L18 40" stroke="#6b4320" stroke-width="2"/><rect x="28" y="4" width="4" height="10" rx="2" fill="#5d3a1a"/><path d="M8 40 H52" stroke="#5d3a1a" stroke-width="3"/>'},
+  leafhat:{n:'荷葉帽',k:'head',d:'池塘邊的小葉片，下雨也不怕。',svg:'<ellipse cx="30" cy="34" rx="28" ry="12" fill="#5fae5a"/><path d="M30 34 L6 30 M30 34 L14 42 M30 34 L46 42 M30 34 L54 30 M30 34 L30 22" stroke="#3f8a3a" stroke-width="2"/><path d="M38 28 q3 -6 6 0 a3 3 0 0 1 -6 0Z" fill="#bfe9f7"/>'},
+  scarf:{n:'葉片圍巾',k:'neck',d:'草原上的長葉片圍起來，暖暖的。',svg:'<path d="M3 20 Q30 36 57 20 L57 31 Q30 47 3 31Z" fill="#a6d04f" stroke="#3f6d2a" stroke-width="2"/><path d="M38 34 L44 58 L53 55 L47 32Z" fill="#8fc24a" stroke="#3f6d2a" stroke-width="2"/><path d="M5 26 Q30 41 55 26" stroke="#3f6d2a" stroke-width="1.5" fill="none"/>'},
+  dew:{n:'露珠項鍊',k:'neck',d:'清晨池塘邊收集的露珠。',svg:'<path d="M4 14 Q30 42 56 14" fill="none" stroke="#c9a36a" stroke-width="2.5"/><g fill="#9fe0f5" stroke="#2f8fb8" stroke-width="1.5"><path d="M13 24 q5 -9 10 0 a5 5 0 0 1 -10 0Z"/><path d="M24 30 q6 -11 12 0 a6 6 0 0 1 -12 0Z"/><path d="M37 24 q5 -9 10 0 a5 5 0 0 1 -10 0Z"/></g>'},
+  lantern:{n:'螢光小燈籠',k:'hand',d:'夜晚溪邊，螢火蟲朋友送的光。',svg:'<circle cx="30" cy="36" r="20" fill="#fff3a0" opacity=".5"/><path d="M30 4 V18" stroke="#6b4320" stroke-width="3"/><rect x="18" y="18" width="24" height="30" rx="10" fill="#ffd86b" stroke="#c48a2a" stroke-width="3"/><path d="M22 30 H38 M22 38 H38" stroke="#e7a93a" stroke-width="2"/>'},
+  umbrella:{n:'樹葉傘',k:'hand',d:'菜園裡一片又大又圓的葉子。',svg:'<path d="M4 30 Q30 0 56 30 Q43 24 30 30 Q17 24 4 30Z" fill="#6fae4a"/><path d="M30 8 V30" stroke="#3f7d3c" stroke-width="2"/><path d="M30 30 V52 q0 5 -6 4" stroke="#7a4a26" stroke-width="3" fill="none"/>'},
+  badge:{n:'金框徽章',k:'pin',d:'和桌遊卡牌一樣的酒紅金框，稀有！',svg:'<rect x="12" y="6" width="36" height="48" rx="5" fill="#8e2a35" stroke="#d9b15f" stroke-width="4"/><rect x="18" y="12" width="24" height="36" rx="3" fill="none" stroke="#d9b15f" stroke-width="1.5"/><path d="M30 20 l3 7 7 1 -5 5 1 7 -6 -3 -6 3 1 -7 -5 -5 7 -1Z" fill="#d9b15f"/>'},
+  map:{n:'冒險地圖',k:'tool',d:'帶著出門，會多撿一樣東西回家。',svg:'<path d="M6 12 L22 8 L38 14 L54 10 V48 L38 52 L22 46 L6 50Z" fill="#efe0bf" stroke="#a07a45" stroke-width="2"/><path d="M12 40 Q22 28 30 34 T46 20" fill="none" stroke="#8e2a35" stroke-width="2" stroke-dasharray="3 3"/><path d="M42 16 l6 6 M48 16 l-6 6" stroke="#8e2a35" stroke-width="2.5"/>'},
+  lens:{n:'放大鏡',k:'tool',d:'帶著出門，會多帶一張知識卡。',svg:'<circle cx="25" cy="25" r="16" fill="#d8f0f7" stroke="#8b4a2b" stroke-width="5"/><path d="M36 36 L52 52" stroke="#8b4a2b" stroke-width="7" stroke-linecap="round"/><path d="M17 20 q4 -6 10 -6" stroke="#fff" stroke-width="3" fill="none"/>'},
+  seed:{n:'蒲公英種子',k:'keep',d:'風一吹就飛得好遠。',svg:'<path d="M30 56 V24" stroke="#8a7a5a" stroke-width="2"/><g stroke="#b8ab8c" stroke-width="1.5"><path d="M30 24 L14 10 M30 24 L22 6 M30 24 L30 4 M30 24 L38 6 M30 24 L46 10 M30 24 L10 20 M30 24 L50 20"/></g><ellipse cx="30" cy="54" rx="3" ry="5" fill="#8a6a3a"/>'},
+  pebble:{n:'圓圓小石頭',k:'keep',d:'被溪水磨得好光滑。',svg:'<ellipse cx="26" cy="38" rx="20" ry="13" fill="#9aa3a6"/><ellipse cx="40" cy="44" rx="13" ry="9" fill="#c2c7c4"/><ellipse cx="20" cy="33" rx="6" ry="3" fill="#fff" opacity=".5"/>'},
+  shell:{n:'蝸牛空殼',k:'keep',d:'空的殼，主人早就搬走了。',svg:'<circle cx="30" cy="32" r="20" fill="#d9a066"/><path d="M30 32 m0 -4 a4 4 0 1 1 -4 4 a8 8 0 0 1 8 -8 a12 12 0 0 1 12 12 a16 16 0 0 1 -16 16" fill="none" stroke="#8b4a2b" stroke-width="3"/>'},
+  pinecone:{n:'小松果',k:'keep',d:'樹林裡掉下來的，聞起來香香的。',svg:'<ellipse cx="30" cy="34" rx="14" ry="20" fill="#9a6236"/><g fill="#7a4a26"><path d="M18 26 h24 l-4 5 h-16Z"/><path d="M16 36 h28 l-4 5 h-20Z"/><path d="M19 46 h22 l-4 5 h-14Z"/></g><path d="M30 14 V6" stroke="#5f9a52" stroke-width="3"/>'}
+};
+const WEAR={head:1,neck:1,hand:1,pin:1};
+// 每隻昆蟲身上的掛點：[x%, y%, 寬度%]，對應全身圖 sp_*.webp
+const ANCH={
+  ant:{head:[50,8,42],neck:[50,38,42],hand:[79,56,28],pin:[39,53,14]},
+  bee:{head:[60,29,34],neck:[60,52,34],hand:[89,51,28],pin:[64,65,14]},
+  dragonfly:{head:[48,26,34],neck:[47,48,34],hand:[78,60,28],pin:[46,61,14]},
+  firefly:{head:[61,30,34],neck:[61,50,32],hand:[88,55,28],pin:[55,64,14]},
+  hercules:{head:[49,25,36],neck:[49,47,38],hand:[80,71,28],pin:[42,61,14]},
+  locust:{head:[50,8,44],neck:[50,39,42],hand:[88,62,28],pin:[44,55,14]},
+  mantis:{head:[50,9,44],neck:[50,33,38],hand:[84,66,28],pin:[44,56,14]},
+  stinkbug:{head:[66,35,32],neck:[65,56,30],hand:[86,64,26],pin:[60,72,13]}
+};
+// 每個配件自己的對齊點（在 60×60 的圖裡）
+const PIV={crown:[30,40],acorn:[30,40],leafhat:[30,36],scarf:[30,28],dew:[30,22],lantern:[30,6],umbrella:[25,54],badge:[30,30]};
+const SIZE={umbrella:1.6,leafhat:1.1};
+const wearG=(pet,slot,id)=>{const [x,y,w]=ANCH[pet][slot],[px,py]=PIV[id],k=w*(SIZE[id]||1)/60;return `<g transform="translate(${x} ${y}) scale(${k}) translate(${-px} ${-py})">${ITEMS[id].svg}</g>`};
+const sprite=id=>'img/sp_'+id+'.webp';
+const SLOTN={head:'頭上',neck:'脖子',hand:'手上',pin:'胸前'};
+const Q=[
+  ['蜜蜂怎麼告訴同伴花在哪裡？',['跳搖擺舞','大聲唱歌','畫一張地圖'],0,'bee'],
+  ['蜻蜓的幼蟲「水蠆」住在哪裡？',['水裡','樹洞裡','沙子裡'],0,'dragonfly'],
+  ['螢火蟲發光，主要是為了什麼？',['和同伴溝通、找伴侶','讓身體變暖','照亮回家的路'],0,'firefly'],
+  ['螳螂的前腳像什麼？',['鐮刀','鏟子','船槳'],0,'mantis'],
+  ['螞蟻靠什麼留下路線，讓同伴跟上？',['氣味（費洛蒙）','排小石頭','畫記號'],0,'ant'],
+  ['獨角仙的幼蟲住在哪裡？',['腐植土裡','花朵裡','池塘裡'],0,'hercules'],
+  ['蝗蟲靠什麼跳得又高又遠？',['強壯的後腳','翅膀','觸角'],0,'locust'],
+  ['椿象的口器可以做什麼？',['刺破植物吸汁液','咬碎石頭','吐絲結網'],0,'stinkbug'],
+  ['昆蟲長大後有幾隻腳？',['6 隻','8 隻','4 隻'],0,null],
+  ['昆蟲的身體分成哪三部分？',['頭、胸、腹','頭、腳、尾','頭、翅、殼'],0,null],
+  ['只有哪一種獨角仙有長長的角？',['雄獨角仙','雌獨角仙','幼蟲'],0,'hercules'],
+  ['螳螂把卵產在哪裡？',['泡沫做成的卵鞘裡','水裡','花蜜裡'],0,'mantis'],
+  ['蜜蜂採蜜時身上沾到什麼，能幫植物結果？',['花粉','樹液','泥土'],0,'bee'],
+  ['椿象被欺負時，會怎麼保護自己？',['放出難聞的氣味','身體發光','噴水'],0,'stinkbug'],
+  ['蝗蟲主要吃什麼？',['草和葉子','小魚','花蜜'],0,'locust'],
+  ['陸生螢火蟲的幼蟲常吃什麼？',['蝸牛','樹葉','花粉'],0,'firefly'],
+  ['椿象通常在什麼季節產卵？',['春天','秋天','冬天'],0,'stinkbug'],
+  ['蜻蜓的大眼睛叫做什麼？',['複眼','魚眼','夜視眼'],0,'dragonfly']
+];
+const TEAMS={me:['魔法師一隊','魔法師二隊','戰士一隊','戰士二隊'],class:['四年一班','四年二班','四年三班','四年四班']};
+const TEAMPET={me:['bee','firefly','mantis','hercules'],class:['ant','dragonfly','locust','stinkbug']};
+const TRIP_MS=30000;
+
+const fresh=()=>({mode:'me',owner:'小安',pet:null,name:'',food:{'花蜜':1,'嫩葉':1},pack:{food:null,tool:null},trip:null,items:{},equip:{},cards:[],posts:[],qi:0,score:0,rivals:{me:[0,60,45,70],class:[0,90,120,75]},unread:0,tab:'prep'});
+let S=fresh();
+try{const v=JSON.parse(localStorage.getItem('bugtrip1')||'null');if(v)S=Object.assign(fresh(),v)}catch(e){}
+{const hd=window.claude?.hot?.data;if(hd&&hd.mode)S=Object.assign(fresh(),hd)}
+let ai=null,quizDone=null,lastWrong='';
+
+function save(){try{localStorage.setItem('bugtrip1',JSON.stringify(S))}catch(e){}}
+function toast(t){const el=$('#toast');el.textContent=t;clearTimeout(toast.h);toast.h=setTimeout(()=>el.textContent='',2600)}
+const petName=()=>S.name||(S.pet?INS[S.pet].n:'');
+const ownerLabel=()=>S.mode==='class'?TEAMS.class[1]:S.owner;
+const icon=id=>'img/ic_'+id+'.webp';
+const itemSvg=(id,cls='')=>`<svg viewBox="0 0 60 60" class="${cls}" aria-hidden="true">${ITEMS[id].svg}</svg>`;
+const tok=f=>`<span class="tok" style="background:${FOODS[f][0]}">${FOODS[f][1]}</span>`;
+function say(t){$('#bubble').textContent=t}
+
+function renderStage(){
+  const traveling=!!S.trip,has=!!S.pet;
+  $('#adopt').hidden=has;
+  $('#trip').hidden=!traveling;
+  $('#pet').hidden=!has||traveling;
+  $('#flag').style.transform=S.unread?'rotate(-90deg)':'none';
+  $('#mail').innerHTML=S.unread?'<span class="tip">有新明信片</span>':'';
+  if(!has){
+    $('#pick').innerHTML=ORDER.map(id=>`<button data-adopt="${id}"><img src="${sprite(id)}" alt=""><span>${INS[id].n}</span></button>`).join('');
+    $('#adopthint').textContent=S.mode==='class'?'全班一起投票選一隻，大家輪流答題賺便當。':'認養後，答題賺便當，再讓牠自己出門旅行。';
+    say('');
+  }else{
+    $('#petimg').src=sprite(S.pet);$('#petimg').alt=INS[S.pet].n;
+    $('#wear').innerHTML=Object.entries(S.equip).filter(([k,v])=>v).map(([k,v])=>wearG(S.pet,k,v)).join('');
+  }
+  $('#askbtn').disabled=!has||traveling;$('#askq').disabled=!has||traveling;$('#rename').disabled=!has;
+  $('#askq').placeholder=has?`問問${petName()}一個問題，例如：你吃什麼？`:'先認養一隻小蟲';
+  if(traveling)drawMap();
+}
+
+function drawMap(){
+  const d=DEST[S.trip.dest];
+  const cx=(HOME.x+d.x)/2+(d.x<HOME.x?30:-30),cy=Math.min(HOME.y,d.y)-30;
+  $('#map').innerHTML=`<rect x="2" y="2" width="396" height="246" rx="12" fill="#f1e2c0" stroke="#b08a55" stroke-width="3"/>
+  ${Object.entries(DEST).map(([k,p])=>`<circle cx="${p.x}" cy="${p.y}" r="${k===S.trip.dest?13:9}" fill="${p.c}" stroke="#5e141f" stroke-width="${k===S.trip.dest?3:1.5}"/><text x="${p.x}" y="${p.y+(p.y>200?-18:26)}" text-anchor="middle" font-size="${k===S.trip.dest?16:13}" font-weight="${k===S.trip.dest?700:400}" fill="#2e241c" font-family="LXGW WenKai TC,serif">${p.n}</text>`).join('')}
+  <rect x="${HOME.x-14}" y="${HOME.y-12}" width="28" height="22" rx="4" fill="#9a6236" stroke="#5e141f" stroke-width="2"/><text x="${HOME.x}" y="${HOME.y+28}" text-anchor="middle" font-size="13" fill="#2e241c">小蟲之家</text>
+  <path id="route" d="M${HOME.x} ${HOME.y-12} Q${cx} ${cy} ${d.x} ${d.y}" fill="none" stroke="#8e2a35" stroke-width="3" stroke-dasharray="6 6"/>
+  <image id="dot" href="${sprite(S.pet)}" width="40" height="40" x="0" y="0"/>`;
+  updTrip();
+}
+function updTrip(){
+  if(!S.trip)return;
+  const now=Date.now(),p=Math.min(1,(now-S.trip.start)/(S.trip.end-S.trip.start));
+  const r=$('#route'),dot=$('#dot');
+  if(r&&dot){const L=r.getTotalLength(),f=p<.5?p*2:(1-p)*2,pt=r.getPointAtLength(L*f);dot.setAttribute('x',pt.x-20);dot.setAttribute('y',pt.y-34)}
+  $('#tripbar').style.width=(p*100)+'%';
+  const left=Math.max(0,Math.ceil((S.trip.end-now)/1000));
+  $('#triptime').textContent=left?`約 ${left} 秒後回家`:'快到家了';
+  const d=DEST[S.trip.dest];
+  $('#triph').textContent=`${petName()}去${d.n}旅行了`;
+  $('#tripact').textContent=p<.5?`正在前往${d.n}……`:`在${d.n}：${INS[S.pet].act}`;
+  if(now>=S.trip.end)finishTrip();
+}
+
+function renderPanel(){
+  for(const t of ['prep','book','wear','rank'])$('#t-'+t).setAttribute('aria-selected',S.tab===t);
+  const P=$('#panel');
+  if(S.tab==='prep')P.innerHTML=prepHTML();
+  if(S.tab==='book')P.innerHTML=bookHTML();
+  if(S.tab==='wear')P.innerHTML=wearHTML();
+  if(S.tab==='rank')P.innerHTML=rankHTML();
+}
+
+function prepHTML(){
+  if(!S.pet)return '<h3>先在左邊認養一隻小蟲</h3><p class="muted">八隻小蟲就是桌遊裡的角色。每隻吃的東西、喜歡去的地方都不一樣，和真實的昆蟲一樣。</p>'+quizBox();
+  const tools=['map','lens'].filter(t=>S.items[t]);
+  const busy=!!S.trip;
+  return `<section><h3>食物櫃</h3><div class="muted">挑一樣當便當。要選${esc(petName())}真的會吃的喔。</div>
+  <div class="foods" style="margin-top:8px">${Object.keys(FOODS).map(f=>`<button class="food" data-food="${f}" aria-pressed="${S.pack.food===f}" ${!S.food[f]||busy?'disabled':''}>${tok(f)}<span><b>${f}</b><small>× ${S.food[f]||0}</small></span></button>`).join('')}</div>
+  ${tools.length?`<div class="tools">${tools.map(t=>`<button class="slot" style="flex-direction:row;padding:4px 10px" data-tool="${t}" aria-pressed="${S.pack.tool===t}" ${busy?'disabled':''}>${itemSvg(t)}<span><b>${ITEMS[t].n}</b><br>${esc(ITEMS[t].d)}</span></button>`).join('')}</div>`:''}
+  <div class="go"><button class="btn" id="go" ${busy?'disabled':''}>${busy?'旅行中……':'背好便當，出發！'}</button></div>
+  <div class="say" id="gosay">${esc(lastWrong)}</div></section>`+quizBox();
+}
+function quizBox(){
+  return `<section><h3>桌遊對戰獎勵</h3><div class="muted">玩完一局實體桌遊，老師輸入結果，換成便當。</div>
+  <div class="tools"><button class="btn2" data-board="2">本局獲勝 +2 便當</button><button class="btn2" data-board="1">完成一局 +1 便當</button></div></section>`;
+}
+function renderQuiz(){
+  const box=$('#quiz');if(!box)return;
+  const q=Q[S.qi%Q.length];
+  const order=[0,1,2].sort((a,b)=>((S.qi*7+a*3)%5)-((S.qi*7+b*3)%5));
+  box.innerHTML=`<div class="q">${esc(q[0])}</div><div class="opts">${order.map(i=>`<button data-ans="${i}">${esc(q[1][i])}</button>`).join('')}</div><div class="say" id="qsay"></div>`;
+  if(quizDone!==null)showAns(quizDone);
+}
+function showAns(pick){
+  const q=Q[S.qi%Q.length];
+  document.querySelectorAll('[data-ans]').forEach(b=>{const i=+b.dataset.ans;b.disabled=true;if(i===q[2])b.classList.add('ok');else if(i===pick)b.classList.add('no')});
+  const s=$('#qsay');
+  s.innerHTML=(pick===q[2]?`<b>答對了！</b> ${esc(quizDone===pick&&lastReward?'得到便當：'+lastReward:'')}`:`<b>再想想。</b> 正確答案是「${esc(q[1][q[2]])}」。`)+` <button class="btn2" id="nextq" style="margin-top:6px">下一題</button>`;
+}
+let lastReward='';
+function answer(i){
+  if(quizDone!==null)return;
+  const q=Q[S.qi%Q.length];quizDone=i;
+  if(i===q[2]){
+    const want=S.pet?INS[S.pet].eats:[];
+    const f=want.length&&Math.random()<.55?rnd(want):rnd(Object.keys(FOODS));
+    S.food[f]=(S.food[f]||0)+1;lastReward=f;addPts(10);
+    if(S.pet)say(`太好了！多了一份${f}。`);
+  }else lastReward='';
+  save();renderPanel();renderQuiz();
+}
+
+function bookHTML(){
+  const all=Object.keys(ITEMS),got=all.filter(k=>S.items[k]);
+  return `<section><h3>明信片 <span class="muted">${S.posts.length} 張</span></h3>
+  ${S.posts.length?`<div class="posts">${S.posts.slice().reverse().map(p=>`<button class="mini" data-post="${p.id}"><img src="img/pol_${p.pet}.webp" alt=""><span><b>${esc(DEST[p.dest].n)}</b>${esc(p.date)} · ${esc(INS[p.pet].n)}</span></button>`).join('')}</div>`:'<div class="muted">小蟲還沒出門過。旅行回來會寄明信片。</div>'}</section>
+  <section><h3>撿到的東西 <span class="muted">${got.length} / ${all.length}</span></h3>
+  <div class="grid">${all.map(k=>`<div class="slot ${S.items[k]?'':'lock'}">${itemSvg(k)}<b>${S.items[k]?ITEMS[k].n:'？？？'}</b>${S.items[k]&&S.items[k]>1?'× '+S.items[k]:''}</div>`).join('')}</div></section>
+  <section><h3>知識卡 <span class="muted">${S.cards.length} 張</span></h3>
+  ${S.cards.length?`<ul class="facts">${S.cards.slice().reverse().map(c=>`<li><b>${esc(INS[c.pet].n)}</b>　${esc(c.t)}</li>`).join('')}</ul>`:'<div class="muted">旅行時學到的真實知識，會收在這裡。</div>'}</section>`;
+}
+function wearHTML(){
+  const own=Object.keys(ITEMS).filter(k=>S.items[k]&&WEAR[ITEMS[k].k]);
+  return `<section><h3>幫${esc(petName()||'小蟲')}打扮</h3>
+  <div class="slots">${Object.keys(WEAR).map(k=>`<div><b>${SLOTN[k]}</b>${S.equip[k]?esc(ITEMS[S.equip[k]].n):'—'}</div>`).join('')}</div>
+  ${own.length?`<div class="grid">${own.map(k=>`<button class="slot" data-wear="${k}" aria-pressed="${S.equip[ITEMS[k].k]===k}">${itemSvg(k)}<b>${ITEMS[k].n}</b>${SLOTN[ITEMS[k].k]}</button>`).join('')}</div><p class="muted">再按一次就脫下來。</p>`:'<p class="muted">還沒有配件。小蟲旅行時會撿回小花冠、橡實帽、螢光小燈籠……</p>'}
+  </section><section><h3>還沒找到的配件</h3><div class="grid">${Object.keys(ITEMS).filter(k=>!S.items[k]&&WEAR[ITEMS[k].k]).map(k=>`<div class="slot lock">${itemSvg(k)}<b>？？？</b>${hintFor(k)}</div>`).join('')||'<span class="muted">全部收集完成！</span>'}</div></section>`;
+}
+function hintFor(k){const d=Object.values(DEST).filter(p=>p.items.includes(k)).map(p=>p.n);return '在'+d.join('、')}
+function rankHTML(){
+  const m=S.mode,names=TEAMS[m],me=m==='me'?0:1;
+  const pts=S.rivals[m].map((v,i)=>i===me?S.score:v);
+  const mx=Math.max(100,...pts);
+  const rows=names.map((n,i)=>({n,i,p:pts[i]})).sort((a,b)=>b.p-a.p);
+  const seen=new Set(S.posts.map(p=>p.dest));
+  return `<section><h3>${m==='me'?'小隊排行':'班級排行'}</h3>
+  <div class="muted">${m==='me'?'每位同學答對題目、小蟲旅行回家，都替自己的小隊加分。':'全班共養一隻，和其他班比賽。'}</div>
+  <div class="lb" style="margin-top:10px">${rows.map(r=>`<div class="lbr ${r.i===me?'me':''}"><img src="${icon(r.i===me&&S.pet?S.pet:TEAMPET[m][r.i])}" alt=""><div><div class="nm">${esc(r.n)}${r.i===me?'（'+esc(ownerLabel()===r.n?'我們':ownerLabel())+'）':''}</div><div class="bar"><i style="width:${r.p/mx*100}%"></i></div></div><div class="pt">${r.p}</div></div>`).join('')}</div>
+  <p class="muted">答對 +10・旅行回家 +20・撿到新東西 +15</p></section>
+  <section><h3>${m==='me'?'小隊':'全班'}共同目標：集滿 7 個棲地的明信片</h3>
+  <div class="goal">${Object.entries(DEST).map(([k,d])=>`<span class="${seen.has(k)?'on':''}">${d.n}</span>`).join('')}</div>
+  <p class="muted">${seen.size>=7?'達成！解鎖班級旗幟。':`還差 ${7-seen.size} 個。不同小蟲會去不同地方，交換意見才集得齊。`}</p></section>
+  ${m==='me'?`<section><h3>我的名字</h3><input id="owner" value="${esc(S.owner)}" aria-label="學生名字"></section>`:''}`;
+}
+function addPts(n){S.score+=n;const r=S.rivals[S.mode];const me=S.mode==='me'?0:1;r.forEach((v,i)=>{if(i!==me)r[i]=v+Math.floor(Math.random()*(n*.9))})}
+
+function startTrip(){
+  const f=S.pack.food,ins=INS[S.pet];
+  if(!f){lastWrong='先在食物櫃挑一份便當。';renderPanel();return}
+  if(!ins.eats.includes(f)){
+    lastWrong=`${petName()}搖搖頭：「我不吃${f}。」${ins.why}`;say(`我不吃${f}啦……`);renderPanel();return}
+  S.food[f]--;if(!S.food[f])delete S.food[f];
+  const tool=S.pack.tool;if(tool){S.items[tool]--;if(!S.items[tool])delete S.items[tool]}
+  const dest=rnd(ins.dest);
+  S.trip={start:Date.now(),end:Date.now()+TRIP_MS,dest,tool,food:f};
+  S.pack={food:null,tool:null};lastWrong='';
+  say('');save();renderAll();
+}
+function finishTrip(){
+  const t=S.trip;S.trip=null;
+  const d=DEST[t.dest],ins=INS[S.pet];
+  const pool=d.items.slice(),gets=[];
+  const n=t.tool==='map'?2:1;
+  for(let i=0;i<n&&pool.length;i++){const k=pool.splice(Math.floor(Math.random()*pool.length),1)[0];gets.push(k)}
+  let newCount=0;gets.forEach(k=>{if(!S.items[k])newCount++;S.items[k]=(S.items[k]||0)+1});
+  const have=new Set(S.cards.filter(c=>c.pet===S.pet).map(c=>c.t));
+  const unk=ins.facts.filter(x=>!have.has(x));
+  const facts=[];for(let i=0;i<(t.tool==='lens'?2:1);i++){const src=unk.length?unk:ins.facts.slice();const x=src.splice(Math.floor(Math.random()*src.length),1)[0];if(x){facts.push(x);S.cards.push({pet:S.pet,t:x})}}
+  const p={id:Date.now(),pet:S.pet,name:petName(),dest:t.dest,date:today(),gets,facts,text:template(t.dest,gets,facts[0])};
+  S.posts.push(p);S.unread++;
+  addPts(20+newCount*15);
+  save();renderAll();openPost(p.id,true);
+}
+function template(dest,gets,fact){
+  const d=DEST[dest],ins=INS[S.pet];
+  return `給${ownerLabel()}：\n今天我到${d.n}去了！我${ins.act}，好開心。\n我還學到一件事：${fact}\n回家路上撿到了${gets.map(k=>ITEMS[k].n).join('和')}，帶回來給大家看。\n　　　　　　${petName()}　${today()}`;
+}
+function openPost(id,isNew){
+  const p=S.posts.find(x=>x.id===id);if(!p)return;
+  if(S.unread)S.unread=0;save();renderStage();
+  const d=DEST[p.dest];
+  $('#mbox').innerHTML=`<h2>${isNew?esc(p.name)+'回家了！':'來自'+esc(d.n)+'的明信片'}</h2>
+  <div class="pc"><div class="stamp">${esc(d.n)}<br>${esc(p.date)}</div><div class="ph" style="background:${d.c}"><img src="img/pol_${p.pet}.webp" alt="${esc(INS[p.pet].n)}"><span style="color:${p.dest==='stream'||p.dest==='forest'||p.dest==='soil'?'#fff':'#2e241c'}">在${esc(d.n)}拍的</span></div><div class="tx" id="pctx"></div></div>
+  <div class="gets">${p.gets.map(k=>`<div class="slot">${itemSvg(k)}<b>${ITEMS[k].n}</b>${esc(ITEMS[k].d)}</div>`).join('')}${p.facts.map(f=>`<div class="slot" style="width:auto;flex:1;min-width:180px;text-align:start;align-items:flex-start"><b>新知識卡</b>${esc(f)}</div>`).join('')}</div>
+  <div class="mact"><span class="muted" id="aisay" style="flex:1;align-self:center"></span><button class="btn2" id="aire" data-id="${p.id}" ${ai?'':'hidden'}>AI 重寫明信片</button><button class="btn" id="mclose">收進收藏冊</button></div>`;
+  $('#pctx').textContent=p.text;
+  $('#modal').hidden=false;$('#mclose').focus();
+}
+async function aiPost(id){
+  const p=S.posts.find(x=>x.id===id);if(!p||!ai)return;
+  const d=DEST[p.dest],ins=INS[p.pet];
+  const btn=$('#aire');btn.disabled=true;$('#aisay').textContent='AI 正在用小蟲的口吻寫……';
+  const prompt=`你是兒童桌遊《蟲蟲王國守護者》裡的角色「${p.name}」，牠是一隻${ins.n}。請用繁體中文、第一人稱，寫一張旅行明信片給「${ownerLabel()}」，給 9 歲小朋友看，70 到 100 字。
+內容要求：
+1. 今天去了「${d.n}」，描述在那裡做的事，必須符合${ins.n}真實的習性（例如：${ins.act}）。
+2. 自然地帶進這則真實知識，不要改變它的意思：「${p.facts[0]}」
+3. 最後說帶回了：${p.gets.map(k=>ITEMS[k].n).join('、')}。
+不要加入任何不確定或錯誤的昆蟲知識，不要用表情符號。開頭寫「給${ownerLabel()}：」，結尾署名「${p.name}」。只輸出明信片內文。`;
+  try{
+    const r=await ai(prompt,{modelTier:'default',onText:({text})=>{const el=$('#pctx');if(el)el.textContent=text}});
+    p.text=r.text.trim();save();$('#aisay').textContent='AI 寫好了。';
+  }catch(e){$('#aisay').textContent=e&&e.code==='rate_limited'?'AI 有點忙，稍後再試。':'這次沒辦法使用 AI，先保留原本的明信片。';const el=$('#pctx');if(el)el.textContent=p.text}
+  btn.disabled=false;
+}
+async function ask(){
+  const q=$('#askq').value.trim();if(!q||!S.pet)return;
+  const ins=INS[S.pet];
+  if(!ai){say(`我還不能聊天，先告訴你一件事：${rnd(ins.facts)}`);return}
+  $('#askbtn').disabled=true;say('嗯……讓我想想。');
+  const prompt=`你是兒童桌遊《蟲蟲王國守護者》裡的角色「${petName()}」，牠是一隻${ins.n}。用繁體中文、第一人稱回答 9 歲小朋友的問題，2 到 3 句、60 字以內，語氣親切。
+只說正確的昆蟲知識；不確定就老實說不知道，並請小朋友去翻 App 裡的「小百科」。問題和昆蟲無關時，溫和地把話題帶回昆蟲。不要用表情符號。
+參考知識：${ins.why}${ins.facts.join('')}
+小朋友的問題：${q}`;
+  try{const r=await ai(prompt,{modelTier:'default',onText:({text})=>say(text)});say(r.text.trim());$('#askq').value=''}
+  catch(e){say(e&&e.code==='rate_limited'?'我有點累了，等一下再問我。':`我現在說不出話，先告訴你：${rnd(ins.facts)}`)}
+  $('#askbtn').disabled=false;
+}
+function idleLine(){
+  if(!S.pet||S.trip)return;
+  const ins=INS[S.pet];
+  const has=ins.eats.some(f=>S.food[f]);
+  say(S.unread?'信箱裡有明信片喔！':has?`我想去旅行！記得幫我帶${ins.eats.filter(f=>S.food[f])[0]}。`:`肚子餓了……我吃${ins.eats.join('、')}。答題幫我賺便當好嗎？`);
+}
+function renderAll(){renderStage();renderPanel()}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.adopt){S.pet=t.dataset.adopt;S.name='';S.equip={};save();renderAll();say(`你好！我是${INS[S.pet].n}。我吃${INS[S.pet].eats.join('、')}喔。`);return}
+  if(t.dataset.food){S.pack.food=S.pack.food===t.dataset.food?null:t.dataset.food;lastWrong='';renderPanel();return}
+  if(t.dataset.tool){S.pack.tool=S.pack.tool===t.dataset.tool?null:t.dataset.tool;renderPanel();return}
+  if(t.dataset.ans!==undefined){answer(+t.dataset.ans);return}
+  if(t.id==='nextq'){S.qi++;quizDone=null;lastReward='';save();renderQuiz();return}
+  if(t.dataset.board){const n=+t.dataset.board;for(let i=0;i<n;i++){const want=S.pet?INS[S.pet].eats:Object.keys(FOODS);const f=rnd(want);S.food[f]=(S.food[f]||0)+1}addPts(5*n);save();renderPanel();toast(`桌遊獎勵：便當 +${n}`);idleLine();return}
+  if(t.id==='go'){startTrip();return}
+  if(t.id==='ff'){if(S.trip){S.trip.end=Date.now();updTrip()}return}
+  if(t.dataset.post){openPost(+t.dataset.post);return}
+  if(t.dataset.wear){const k=t.dataset.wear,s=ITEMS[k].k;S.equip[s]=S.equip[s]===k?null:k;save();renderAll();return}
+  if(t.id==='gear'){$('#info').hidden=false;$('#infox').focus();return}
+  if(t.id==='infox'){$('#info').hidden=true;$('#gear').focus();return}
+  if(t.id==='reset'){if(t.dataset.sure){S=fresh();quizDone=null;lastWrong='';save();$('#info').hidden=true;t.textContent='重新開始遊戲';delete t.dataset.sure;$('#resetsay').textContent='會清除這台裝置上的小蟲、收藏和分數。';renderAll();renderQuiz();idleLine();toast('已重新開始')}else{t.dataset.sure='1';t.textContent='確定要清除';$('#resetsay').textContent='再按一次就會清除，不能復原。'}return}
+  if(t.id==='mclose'){$('#modal').hidden=true;idleLine();return}
+  if(t.id==='aire'){aiPost(+t.dataset.id);return}
+  if(t.id==='askbtn'){ask();return}
+  if(t.id==='mail'){if(S.posts.length)openPost(S.posts[S.posts.length-1].id);else toast('信箱是空的');return}
+  if(t.id==='rename'){
+    $('#mbox').innerHTML=`<h2>幫小蟲取名字</h2><form id="nform"><input id="nm" value="${esc(petName())}" maxlength="8" aria-label="名字" style="width:100%"><div class="mact"><button type="button" class="btn2" id="mclose">取消</button><button class="btn">好了</button></div></form>`;
+    $('#modal').hidden=false;$('#nm').focus();return}
+  if(t.id==='m-me'||t.id==='m-class'){S.mode=t.id==='m-me'?'me':'class';$('#m-me').setAttribute('aria-pressed',S.mode==='me');$('#m-class').setAttribute('aria-pressed',S.mode==='class');save();renderAll();toast(S.mode==='me'?'每位同學養自己的小蟲，替小隊加分':'全班共養一隻，和其他班比賽');return}
+  const tab=t.id&&t.id.startsWith('t-')?t.id.slice(2):null;
+  if(tab){S.tab=tab;save();renderPanel()}
+});
+document.addEventListener('submit',e=>{if(e.target.id==='nform'){e.preventDefault();S.name=$('#nm').value.trim().slice(0,8);save();$('#modal').hidden=true;renderAll();say(`我叫${petName()}！`)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#modal').hidden=true;$('#info').hidden=true}if(e.key==='Enter'&&e.target.id==='askq')ask()});
+document.addEventListener('change',e=>{if(e.target.id==='owner'){S.owner=e.target.value.trim()||'小安';save()}});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')$('#modal').hidden=true});
+$('#info').addEventListener('click',e=>{if(e.target.id==='info')$('#info').hidden=true});
+
+$('#m-me').setAttribute('aria-pressed',S.mode==='me');$('#m-class').setAttribute('aria-pressed',S.mode==='class');
+renderAll();renderQuiz();idleLine();
+setInterval(()=>{if(S.trip)updTrip()},250);
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.use?.('sample').then(s=>{if(!s)return;ai=s;const b=$('#aire');if(b)b.hidden=false}).catch(()=>{});
+}
+</script>
+</body>
+</html>
